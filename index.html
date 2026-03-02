@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MEME Launchpad 🚀 | 一键发射你的 MEME 代币</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0d0d12;
+            --bg-secondary: #15151f;
+            --bg-tertiary: #1e1e2d;
+            --bg-card: #252538;
+            --bg-hover: #2d2d45;
+            --accent-pink: #ff2d92;
+            --accent-purple: #8b5cf6;
+            --accent-cyan: #00d9ff;
+            --accent-green: #00ff88;
+            --accent-yellow: #ffd700;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --text-muted: rgba(255, 255, 255, 0.5);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --gradient-primary: linear-gradient(135deg, #ff2d92 0%, #8b5cf6 50%, #00d9ff 100%);
+            --gradient-pink: linear-gradient(135deg, #ff2d92 0%, #ff6b9d 100%);
+            --gradient-purple: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%);
+            --shadow-glow: 0 0 40px rgba(255, 45, 146, 0.3);
+            --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(255, 45, 146, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(0, 217, 255, 0.05) 0%, transparent 70%),
+                var(--bg-primary);
+        }
+
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            animation: gridMove 20s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(60px, 60px); }
+        }
+
+        /* Floating Orbs */
+        .floating-orbs {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            animation: floatOrb 15s ease-in-out infinite;
+        }
+
+        .orb-1 {
+            width: 400px;
+            height: 400px;
+            background: var(--accent-pink);
+            top: -100px;
+            right: -100px;
+            animation-delay: 0s;
+        }
+
+        .orb-2 {
+            width: 300px;
+            height: 300px;
+            background: var(--accent-purple);
+            bottom: -50px;
+            left: -50px;
+            animation-delay: -5s;
+        }
+
+        .orb-3 {
+            width: 250px;
+            height: 250px;
+            background: var(--accent-cyan);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: -10s;
+        }
+
+        @keyframes floatOrb {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.95); }
+        }
+
+        /* Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            padding: 16px 32px;
+            background: rgba(13, 13, 18, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .nav-inner {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: var(--gradient-primary);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 45, 146, 0.4); }
+            50% { transform: scale(1.05); box-shadow: 0 0 20px 10px rgba(255, 45, 146, 0.2); }
+        }
+
+        .logo-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 32px;
+            align-items: center;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9375rem;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-link:hover {
+            color: var(--text-primary);
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--gradient-primary);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .btn-launch {
+            padding: 12px 24px;
+            background: var(--gradient-pink);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.9375rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(255, 45, 146, 0.3);
+        }
+
+        .btn-launch:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(255, 45, 146, 0.4);
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 140px 32px 80px;
+            text-align: center;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 20px;
+            background: rgba(255, 45, 146, 0.1);
+            border: 1px solid rgba(255, 45, 146, 0.3);
+            border-radius: 100px;
+            font-size: 0.875rem;
+            color: var(--accent-pink);
+            margin-bottom: 32px;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(3rem, 6vw, 4.5rem);
+            font-weight: 700;
+            line-height: 1.1;
+            margin-bottom: 24px;
+            animation: fadeInUp 0.6s ease 0.1s both;
+        }
+
+        .hero h1 span {
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto 40px;
+            animation: fadeInUp 0.6s ease 0.2s both;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+            animation: fadeInUp 0.6s ease 0.3s both;
+        }
+
+        .btn-primary {
+            padding: 16px 32px;
+            background: var(--gradient-pink);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 20px rgba(255, 45, 146, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(255, 45, 146, 0.4);
+        }
+
+        .btn-secondary {
+            padding: 16px 32px;
+            background: transparent;
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-pink);
+            background: rgba(255, 45, 146, 0.1);
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+            max-width: 1200px;
+            margin: 0 auto 80px;
+            padding: 0 32px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-pink);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .stat-icon {
+            font-size: 2rem;
+            margin-bottom: 12px;
+        }
+
+        .stat-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        /* Section Title */
+        .section-title {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .section-title h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .section-title p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        /* Launch Form Section */
+        .launch-section {
+            padding: 80px 32px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .launch-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .launch-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .launch-header h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .launch-header p {
+            color: var(--text-secondary);
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 16px 20px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-pink);
+            box-shadow: 0 0 0 3px rgba(255, 45, 146, 0.1);
+        }
+
+        .form-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .token-preview {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 20px;
+            background: var(--bg-tertiary);
+            border-radius: 16px;
+            margin-bottom: 24px;
+        }
+
+        .token-image {
+            width: 64px;
+            height: 64px;
+            background: var(--gradient-primary);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
+
+        .token-info h4 {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .token-info p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        /* Token List Section */
+        .tokens-section {
+            padding: 80px 32px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .tokens-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 24px;
+        }
+
+        .token-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .token-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-pink);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .token-card-header {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .token-card-image {
+            width: 56px;
+            height: 56px;
+            background: var(--gradient-primary);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+        }
+
+        .token-card-info h4 {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .token-card-info span {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .token-card-body {
+            padding: 20px;
+        }
+
+        .token-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .token-stat {
+            text-align: center;
+        }
+
+        .token-stat-value {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 4px;
+        }
+
+        .token-stat-value.positive {
+            color: var(--accent-green);
+        }
+
+        .token-stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--gradient-primary);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .btn-trade {
+            width: 100%;
+            padding: 14px;
+            background: var(--gradient-pink);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 16px;
+        }
+
+        .btn-trade:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 20px rgba(255, 45, 146, 0.4);
+        }
+
+        /* Features Section */
+        .features-section {
+            padding: 80px 32px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 32px;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 32px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-purple);
+        }
+
+        .feature-icon {
+            width: 72px;
+            height: 72px;
+            background: var(--gradient-purple);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 0 auto 20px;
+        }
+
+        .feature-card h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .feature-card p {
+            color: var(--text-secondary);
+            font-size: 0.9375rem;
+            line-height: 1.6;
+        }
+
+        /* Footer */
+        footer {
+            padding: 60px 32px 30px;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .social-links {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .social-link {
+            width: 48px;
+            height: 48px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .social-link:hover {
+            border-color: var(--accent-pink);
+            color: var(--accent-pink);
+            transform: translateY(-3px);
+        }
+
+        .footer-text {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 16px 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent-green);
+            border-radius: 12px;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 10000;
+            transform: translateX(150%);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.error {
+            border-left-color: var(--accent-pink);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+            .stats-bar {
+                grid-template-columns: 1fr;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    <div class="bg-grid"></div>
+    
+    <div class="floating-orbs">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="nav">
+        <div class="nav-inner">
+            <a href="#" class="nav-logo">
+                <div class="logo-icon">🚀</div>
+                <span class="logo-text">MEME Launchpad</span>
+            </a>
+            
+            <div class="nav-links">
+                <a href="#launch" class="nav-link">发射代币</a>
+                <a href="#tokens" class="nav-link">探索代币</a>
+                <a href="#features" class="nav-link">功能</a>
+                <button class="btn-launch">连接钱包</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">
+        <span>✅</span>
+        <span id="toastMessage">操作成功</span>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-badge">
+            <span>🔥</span> BNB Chain 上最热门的 MEME 发射平台
+        </div>
+        
+        <h1>一键发射你的 <span>MEME 代币</span></h1>
+        
+        <p>零门槛创建属于自己的 MEME 代币， fair launch， bonding curve 自动做市，让每个人都能轻松发射下一个百倍币</p>
+        
+        <div class="hero-buttons">
+            <button class="btn-primary" onclick="scrollToLaunch()">
+                🚀 立即发射代币
+            </button>
+            <button class="btn-secondary" onclick="scrollToTokens()">
+                🔍 探索热门代币
+            </button>
+        </div>
+    </section>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+        <div class="stat-card">
+            <div class="stat-icon">🪙</div>
+            <div class="stat-value">12,847</div>
+            <div class="stat-label">已发射代币</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">💰</div>
+            <div class="stat-value">$48.2M</div>
+            <div class="stat-label">总交易量</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-value">89,432</div>
+            <div class="stat-label">活跃用户</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">🚀</div>
+            <div class="stat-value">1,234%</div>
+            <div class="stat-label">最高涨幅</div>
+        </div>
+    </div>
+
+    <!-- Launch Section -->
+    <section class="launch-section" id="launch">
+        <div class="section-title">
+            <h2>🎯 发射你的 MEME</h2>
+            <p>填写以下信息，几分钟内即可完成代币发射</p>
+        </div>
+        
+        <div class="launch-card">
+            <div class="launch-header">
+                <h3>创建新代币</h3>
+                <p>Fair Launch · Bonding Curve · 无预挖</p>
+            </div>
+            
+            <div class="token-preview">
+                <div class="token-image" id="previewImage">🐸</div>
+                <div class="token-info">
+                    <h4 id="previewName">我的 MEME 代币</h4>
+                    <p id="previewSymbol">$MEME</p>
+                </div>
+            </div>
+            
+            <form id="launchForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">代币名称 *</label>
+                        <input type="text" class="form-input" id="tokenName" placeholder="例如：Pepe Coin" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">代币符号 *</label>
+                        <input type="text" class="form-input" id="tokenSymbol" placeholder="例如：PEPE" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">代币图标</label>
+                    <select class="form-input" id="tokenIcon">
+                        <option value="🐸">🐸 Pepe</option>
+                        <option value="🐶">🐶 Doge</option>
+                        <option value="🐱">🐱 Shiba</option>
+                        <option value="🦎">🦎 Gecko</option>
+                        <option value="🐵">🐵 Monkey</option>
+                        <option value="🦁">🦁 Lion</option>
+                        <option value="🐯">🐯 Tiger</option>
+                        <option value="🦊">🦊 Fox</option>
+                        <option value="🐼">🐼 Panda</option>
+                        <option value="🐨">🐨 Koala</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">代币描述</label>
+                    <input type="text" class="form-input" id="tokenDesc" placeholder="介绍一下你的 MEME 代币...">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">总供应量</label>
+                        <select class="form-input" id="totalSupply">
+                            <option value="1000000000">1 Billion (10亿)</option>
+                            <option value="10000000000">10 Billion (100亿)</option>
+                            <option value="100000000000">100 Billion (1000亿)</option>
+                            <option value="1000000000000">1 Trillion (1万亿)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">初始价格 (BNB)</label>
+                        <input type="number" class="form-input" id="initialPrice" value="0.000000001" step="0.000000001" min="0.0000000001">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">推特链接 (可选)</label>
+                    <input type="url" class="form-input" id="twitterUrl" placeholder="https://twitter.com/...">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">网站链接 (可选)</label>
+                    <input type="url" class="form-input" id="websiteUrl" placeholder="https://...">
+                </div>
+                
+                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center;">
+                    🚀 发射代币 (0.02 BNB)
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Tokens Section -->
+    <section class="tokens-section" id="tokens">
+        <div class="section-title">
+            <h2>🔥 热门 MEME 代币</h2>
+            <p>发现最新发射的潜力代币，早期参与赚取百倍收益</p>
+        </div>
+        
+        <div class="tokens-grid">
+            <!-- Token 1 -->
+            <div class="token-card">
+                <div class="token-card-header">
+                    <div class="token-card-image">🐸</div>
+                    <div class="token-card-info">
+                        <h4>Pepe Ultimate</h4>
+                        <span>$PEPEU</span>
+                    </div>
+                </div>
+                
+                <div class="token-card-body">
+                    <div class="token-stats">
+                        <div class="token-stat">
+                            <div class="token-stat-value positive">+1,240%</div>
+                            <div class="token-stat-label">涨幅</div>
+                        </div>
+                        <div class="token-stat">
+                            <div class="token-stat-value">$2.4M</div>
+                            <div class="token-stat-label">市值</div>
+                        </div>
+                        
+                        <div class="token-stat">
+                            <div class="token-stat-value">1,847</div>
+                            <div class="token-stat-label">持有者</div>
+                        </div>
+                    </div>
+                    
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 78%;"></div>
+                    </div>
+                    <div class="progress-label">
+                        <span>Bonding Curve: 78%</span>
+                        <span>目标: 100 BNB</span>
+                    </div>
+                    
+                    <button class="btn-trade">立即交易</button>
+                </div>
+            </div>
+            
+            <!-- Token 2 -->
+            <div class="token-card">
+                <div class="token-card-header">
+                    <div class="token-card-image" style="background: linear-gradient(135deg, #ffd700, #ffaa00);">🐶</div>
+                    <div class="token-card-info">
+                        <h4>Doge King</h4>
+                        <span>$DOGEK</span>
+                    </div>
+                </div>
+                
+                <div class="token-card-body">
+                    <div class="token-stats">
+                        <div class="token-stat">
+                            <div class="token-stat-value positive">+890%</div>
+                            <div class="token-stat-label">涨幅</div>
+                        </div>
+                        
+                        <div class="token-stat">
+                            <div class="token-stat-value">$1.8M</div>
+                            <div class="token-stat-label">市值</div>
+                        </div>
+                        
+                        <div class="token-stat">
+                            <div class="token-stat-value">1,234</div>
+                            <div class="token-stat-label">持有者</div>
+                        </div>
+                    </div>
+                    
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 92%;"></div>
+                    </div>
+                    
+                    <div class="progress-label">
+                        <span>Bonding Curve: 92%</span>
+                        <span>目标: 100 BNB</span>
+                    </div>
+                    
+                    <button class="btn-trade">立即交易</button>
+                </div>
+            </div>
+            
+            <!-- Token 3 -->
+            <div class="token-card">
+                <div class="token-card-header">
+                    <div class="token-card-image" style="background: linear-gradient(135deg, #ff6b9d, #feca57);">🐱</div>
+                    <div class="token-card-info">
+                        <h4>Shiba Moon</h4>
+                        <span>$SHIBM</span>
+                    </div>
+                </div>
+                
+                <div class="token-card-body">
+                    <div class="token-stats">
+                        <div class="token-stat">
+                            <div class="token-stat-value positive">+567%</div>
+                            <div class="token-stat-label">涨幅</div>
+                        </div>
+                        
+                        <div class="token-stat">
+                            <div class="token-stat-value">$980K</div>
+                            <div class="token-stat-label">市值</div>
+                        </div>
+                        
+                        <div class="token-stat">
+                            <div class="token-stat-value">892</div>
+                            <div class="token-stat-label">持有者</div>
+                        </div>
+                    </div>
+                    
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 45%;"></div>
+                    </div>
+                    
+                    <div class="progress-label">
+                        <span>Bonding Curve: 45%</span>
+                        <span>目标: 100 BNB</span>
+                    </div>
+                    
+                    <button class="btn-trade">立即交易</button>
+                </div>
+            </div>
+            
+            <!-- Token 4 -->
+            <div class="token-card">
+                <div class="token-card-header">
+                    <div class="token-card-image" style="background: linear-gradient(135deg, #a8edea, #fed6e3);">🦎</div>
+                    <div class="token-card-info">
+                        <h4>Gecko Coin</h4>
+                        <span>$GECKO</span>
+                    </div>
+                </div>
+                
+                <div class="token-card-body">
+                    <div class="token-stats">
+                        <div class="token-stat">
+                            <div class="token-stat-value positive">+2,340%</div>
+                            <div class="token-stat-label">涨幅</div>
+                        </div>
+                        
+                        <div class="token-stat">
+                            <div class="token-stat-value">$3.2M</div>
+                            <div class="token-stat-label">市值</div>
+                        </div>
+                        
+                        <div class="token-stat">
+                            <div class="token-stat-value">2,156</div>
+                            <div class="token-stat-label">持有者</div>
+                        </div>
+                    </div>
+                    
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 100%;"></div>
+                    </div>
+                    
+                    <div class="progress-label">
+                        <span style="color: var(--accent-green);">✅ 已完成 Bonding Curve</span>
+                        <span>已上线 PancakeSwap</span>
+                    </div>
+                    
+                    <button class="btn-trade">立即交易</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section" id="features">
+        <div class="section-title">
+            <h2>✨ 为什么选择我们</h2>
+            <p>最公平、最透明、最简单的 MEME 发射平台</p>
+        </div>
+        
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">🚀</div>
+                <h3>一键发射</h3>
+                <p>只需几分钟，无需编码知识，填写基本信息即可完成代币发射</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon" style="background: linear-gradient(135deg, #00d9ff, #00b4d8);">📊</div>
+                <h3>Bonding Curve</h3>
+                <p>自动做市机制，价格随购买量增加而上涨，确保早期参与者获利</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon" style="background: linear-gradient(135deg, #00ff88, #00cc6a);">🔒</div>
+                <h3>公平启动</h3>
+                <p>无预挖、无团队预留、无内幕交易，每个人都能公平参与</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-logo">
+                <div class="logo-icon">🚀</div>
+                <span class="logo-text">MEME Launchpad</span>
+            </div>
+            
+            <div class="social-links">
+                <a href="#" class="social-link">𝕏</a>
+                <a href="#" class="social-link">📱</a>
+                <a href="#" class="social-link">💬</a>
+                <a href="#" class="social-link">🐙</a>
+            </div>
+            
+            <p class="footer-text">© 2026 MEME Launchpad. All rights reserved. | Built on BNB Chain 🚀</p>
+        </div>
+    </footer>
+
+    <script>
+        // Form preview update
+        document.getElementById('tokenName').addEventListener('input', function(e) {
+            document.getElementById('previewName').textContent = e.target.value || '我的 MEME 代币';
+        });
+
+        document.getElementById('tokenSymbol').addEventListener('input', function(e) {
+            document.getElementById('previewSymbol').textContent = '$' + (e.target.value || 'MEME');
+        });
+
+        document.getElementById('tokenIcon').addEventListener('change', function(e) {
+            document.getElementById('previewImage').textContent = e.target.value;
+        });
+
+        // Form submission
+        document.getElementById('launchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            showToast('🚀 代币发射交易已提交！请确认钱包交易');
+        });
+
+        // Toast function
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 4000);
+        }
+
+        // Scroll functions
+        function scrollToLaunch() {
+            document.getElementById('launch').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function scrollToTokens() {
+            document.getElementById('tokens').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Trade button click
+        document.querySelectorAll('.btn-trade').forEach(btn => {
+            btn.addEventListener('click', function() {
+                showToast('💰 请连接钱包后进行交易');
+            });
+        });
+    </script>
+</body>
+</html>
